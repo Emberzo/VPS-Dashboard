@@ -11,3 +11,5 @@ export const DASHBOARD_ENABLE_MAINTENANCE = envFlag(
   false,
 );
 
+export const DASHBOARD_SERVICE_NAME =
+  process.env.DASHBOARD_SERVICE_NAME ?? "vps-dashboard";
