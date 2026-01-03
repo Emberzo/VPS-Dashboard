@@ -1,0 +1,19 @@
+# /etc/sudoers.d/vps-dashboard
+# Allow the dashboard service user to control only the allowlisted services.
+# IMPORTANT: exact absolute paths must match the binaries (Ubuntu uses /usr/bin/systemctl).
+
+User_Alias VPSDASH = dashboard
+
+Cmnd_Alias VPSDASH_SYSTEMD = \
+  /usr/bin/systemctl start csgo.service, \
+  /usr/bin/systemctl stop csgo.service, \
+  /usr/bin/systemctl restart csgo.service, \
+  /usr/bin/systemctl status csgo.service, \
+  /usr/bin/systemctl start discord-bot.service, \
+  /usr/bin/systemctl stop discord-bot.service, \
+  /usr/bin/systemctl restart discord-bot.service, \
+  /usr/bin/systemctl status discord-bot.service, \
+  /usr/bin/systemctl restart vps-dashboard.service
+
+VPSDASH ALL=(root) NOPASSWD: VPSDASH_SYSTEMD
+

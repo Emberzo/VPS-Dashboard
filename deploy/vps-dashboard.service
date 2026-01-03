@@ -1,0 +1,23 @@
+[Unit]
+Description=VPS Dashboard (Next.js)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dashboard
+Group=dashboard
+WorkingDirectory=/opt/vps-dashboard/current
+EnvironmentFile=/etc/vps-dashboard.env
+ExecStart=/usr/bin/node /opt/vps-dashboard/current/server.js
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/vps-dashboard
+
+[Install]
+WantedBy=multi-user.target
+
