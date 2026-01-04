@@ -5,7 +5,7 @@ export type UnitName = z.infer<typeof UnitNameSchema>;
 
 export const LogQuerySchema = z.object({
   unit: UnitNameSchema,
-  limit: z.coerce.number().int().min(10).max(2000).default(200),
+  limit: z.coerce.number().int().min(1).max(2000).default(200),
   since: z.string().datetime().optional(),
 });
 export type LogQuery = z.infer<typeof LogQuerySchema>;
