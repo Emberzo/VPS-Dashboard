@@ -38,3 +38,11 @@ export type LogsResponse = {
   lines: string[];
 };
 
+export type TailscaleStatusResponse = {
+  self: {
+    online: boolean;
+    hostname?: string;
+    tailnetName?: string;
+  };
+  serveUrl?: string;
+};

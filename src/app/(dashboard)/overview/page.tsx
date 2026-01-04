@@ -23,19 +23,33 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { SystemdUnitsResponse, TailscaleStatusResponse } from "@/lib/api-types";
 
 export default function OverviewPage() {
   const [series, setSeries] = React.useState<
     Array<{ ts: number; cpu: number; mem: number }>
   >([]);
 
-  const [range, setRange] = React.useState<"7d" | "30d" | "90d">("7d");
+  // Live window selector (we don't have historical storage yet).
+  const [range, setRange] = React.useState<"30s" | "2m" | "10m">("2m");
 
   const metricsQ = useQuery({
     queryKey: ["host-metrics"],
     queryFn: () => httpGetJson<HostMetrics>("/api/host/metrics"),
     // 1s feels much more “live” for host health.
     refetchInterval: 1000,
+  });
+
+  const unitsQ = useQuery({
+    queryKey: ["systemd-units"],
+    queryFn: () => httpGetJson<SystemdUnitsResponse>("/api/systemd/units"),
+    refetchInterval: 3000,
+  });
+
+  const tsQ = useQuery({
+    queryKey: ["tailscale-status"],
+    queryFn: () => httpGetJson<TailscaleStatusResponse>("/api/tailscale/status"),
+    refetchInterval: 5000,
   });
 
   React.useEffect(() => {
@@ -46,11 +60,28 @@ export default function OverviewPage() {
       cpu: metricsQ.data.cpu.usagePct,
       mem: metricsQ.data.memory.usedPct,
     };
-    // Keep ~2 minutes of 1s samples.
-    setSeries((prev) => [...prev.slice(-119), point]);
+    // Keep up to ~10 minutes of 1s samples.
+    setSeries((prev) => [...prev.slice(-599), point]);
   }, [metricsQ.data]);
 
   const m = metricsQ.data;
+  const units = unitsQ.data?.units ?? [];
+  const csgo = units.find((u) => u.name === "csgo.service");
+  const bot = units.find((u) => u.name === "discord-bot.service");
+  const tail = tsQ.data;
+
+  const windowSeconds = range === "30s" ? 30 : range === "10m" ? 600 : 120;
+  const [nowTs, setNowTs] = React.useState(() => Date.now());
+
+  React.useEffect(() => {
+    // Keep chart window moving even if data is momentarily stale.
+    const t = setInterval(() => setNowTs(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const chartData = React.useMemo(() => {
+    return series.filter((p) => p.ts >= nowTs - windowSeconds * 1000);
+  }, [series, nowTs, windowSeconds]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -127,15 +158,15 @@ export default function OverviewPage() {
             </div>
             <Select
               value={range}
-              onValueChange={(v) => setRange(v as "7d" | "30d" | "90d")}
+              onValueChange={(v) => setRange(v as "30s" | "2m" | "10m")}
             >
               <SelectTrigger className="h-9 w-[160px] rounded-2xl bg-card/30 ring-1 ring-border/40">
                 <SelectValue placeholder="Range" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="7d">Last 7 days</SelectItem>
-                <SelectItem value="30d">Last 30 days</SelectItem>
-                <SelectItem value="90d">Last 3 months</SelectItem>
+                <SelectItem value="30s">Last 30 seconds</SelectItem>
+                <SelectItem value="2m">Last 2 minutes</SelectItem>
+                <SelectItem value="10m">Last 10 minutes</SelectItem>
               </SelectContent>
             </Select>
           </CardHeader>
@@ -149,7 +180,7 @@ export default function OverviewPage() {
                 mem: { label: "Memory", color: "var(--chart-1)" },
               }}
             >
-              <AreaChart data={series} margin={{ left: 0, right: 0, top: 6, bottom: 0 }}>
+              <AreaChart data={chartData} margin={{ left: 0, right: 0, top: 6, bottom: 0 }}>
                 <defs>
                   <linearGradient id="fillCpu" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="var(--color-cpu)" stopOpacity={0.6} />
@@ -229,17 +260,32 @@ export default function OverviewPage() {
             <CardTitle className="text-sm">Quick status</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-muted-foreground">
-            <div>CSGO: running</div>
-            <div>Discord bot: running</div>
-            <div>Tailnet: connected</div>
+            <div className="flex items-center justify-between gap-3">
+              <span>CSGO</span>
+              <Badge variant="secondary">
+                {csgo ? `${csgo.active}/${csgo.sub}` : unitsQ.isFetching ? "loading" : "unknown"}
+              </Badge>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span>Discord bot</span>
+              <Badge variant="secondary">
+                {bot ? `${bot.active}/${bot.sub}` : unitsQ.isFetching ? "loading" : "unknown"}
+              </Badge>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span>Tailnet</span>
+              <Badge variant="secondary">
+                {tail ? (tail.self.online ? "connected" : "offline") : tsQ.isFetching ? "loading" : "unknown"}
+              </Badge>
+            </div>
+            {tail?.serveUrl ? (
+              <div className="text-xs text-muted-foreground">
+                Serve: <span className="text-foreground/80">{tail.serveUrl}</span>
+              </div>
+            ) : null}
             {metricsQ.isError ? (
               <div className="text-destructive">
                 Metrics error: {(metricsQ.error as Error).message}
-              </div>
-            ) : null}
-            {range ? (
-              <div className="text-xs text-muted-foreground">
-                Range selector is UI-only for now (live data stream).
               </div>
             ) : null}
           </CardContent>
