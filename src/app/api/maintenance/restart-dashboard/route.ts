@@ -24,9 +24,13 @@ export async function POST() {
     return NextResponse.json({ error: "Read-only mode" }, { status: 403 });
   }
 
+  const unit = DASHBOARD_SERVICE_NAME.endsWith(".service")
+    ? DASHBOARD_SERVICE_NAME
+    : `${DASHBOARD_SERVICE_NAME}.service`;
+
   try {
     await withTimeout(
-      execFileAsync("sudo", ["-n", "systemctl", "restart", DASHBOARD_SERVICE_NAME]),
+      execFileAsync("sudo", ["-n", "systemctl", "restart", unit]),
       8000,
     );
     return NextResponse.json({ ok: true });
