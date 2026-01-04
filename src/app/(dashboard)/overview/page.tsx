@@ -26,7 +26,7 @@ import {
 
 export default function OverviewPage() {
   const [series, setSeries] = React.useState<
-    Array<{ t: string; cpu: number; mem: number; disk: number }>
+    Array<{ ts: number; cpu: number; mem: number }>
   >([]);
 
   const [range, setRange] = React.useState<"7d" | "30d" | "90d">("7d");
@@ -34,20 +34,20 @@ export default function OverviewPage() {
   const metricsQ = useQuery({
     queryKey: ["host-metrics"],
     queryFn: () => httpGetJson<HostMetrics>("/api/host/metrics"),
-    refetchInterval: 2000,
+    // 1s feels much more “live” for host health.
+    refetchInterval: 1000,
   });
 
   React.useEffect(() => {
     if (!metricsQ.data) return;
-    const at = new Date(metricsQ.data.at);
-    const t = at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const ts = new Date(metricsQ.data.at).getTime();
     const point = {
-      t,
+      ts,
       cpu: metricsQ.data.cpu.usagePct,
       mem: metricsQ.data.memory.usedPct,
-      disk: metricsQ.data.disk.usedPct,
     };
-    setSeries((prev) => [...prev.slice(-59), point]);
+    // Keep ~2 minutes of 1s samples.
+    setSeries((prev) => [...prev.slice(-119), point]);
   }, [metricsQ.data]);
 
   const m = metricsQ.data;
@@ -163,17 +163,34 @@ export default function OverviewPage() {
 
                 <CartesianGrid vertical={false} />
                 <XAxis
-                  dataKey="t"
+                  dataKey="ts"
                   tickLine={false}
                   axisLine={false}
                   tickMargin={10}
                   minTickGap={28}
                   tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                  tickFormatter={(v) =>
+                    new Date(Number(v)).toLocaleTimeString([], {
+                      minute: "2-digit",
+                      second: "2-digit",
+                    })
+                  }
                 />
                 <ChartTooltip
                   cursor={{ stroke: "var(--border)", strokeOpacity: 0.6 }}
                   content={({ label, payload }) => (
-                    <ChartTooltipContent label={label} payload={payload} />
+                    <ChartTooltipContent
+                      label={
+                        typeof label === "number"
+                          ? new Date(label).toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                              second: "2-digit",
+                            })
+                          : label
+                      }
+                      payload={payload}
+                    />
                   )}
                 />
                 <Area
