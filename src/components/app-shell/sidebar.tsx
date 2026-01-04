@@ -5,9 +5,10 @@ import { usePathname } from "next/navigation";
 import {
   Activity,
   Gauge,
+  PanelLeftClose,
+  PanelLeftOpen,
   ScrollText,
   Server,
-  Settings,
   Wrench,
 } from "lucide-react";
 
@@ -33,7 +34,7 @@ export function Sidebar() {
   return (
     <aside
       className={cn(
-        "relative h-full shrink-0 border-r border-border/40 bg-sidebar/30 backdrop-blur supports-[backdrop-filter]:bg-sidebar/15",
+        "relative flex h-full shrink-0 flex-col border-r border-border/40 bg-sidebar/30 backdrop-blur supports-[backdrop-filter]:bg-sidebar/15",
         expanded ? "w-64" : "w-16",
       )}
     >
@@ -51,24 +52,11 @@ export function Sidebar() {
             </div>
           ) : null}
         </div>
-
-        {expanded ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground hover:text-foreground"
-            onClick={toggle}
-            aria-label="Collapse sidebar"
-          >
-            <Settings className="size-4" />
-          </Button>
-        ) : null}
       </div>
 
       <Separator className="opacity-60" />
 
-      <nav className="flex flex-col gap-1 px-2 py-3">
+      <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2 py-3">
         {NAV.map((item) => {
           const active = pathname === item.href;
           const Icon = item.icon;
@@ -101,20 +89,35 @@ export function Sidebar() {
         })}
       </nav>
 
-      {!expanded ? (
-        <div className="absolute bottom-2 left-2 right-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="w-full text-muted-foreground hover:text-foreground"
-            onClick={toggle}
-            aria-label="Expand sidebar"
-          >
-            <Settings className="size-4" />
-          </Button>
-        </div>
-      ) : null}
+      <div className="p-2">
+        <Tooltip delayDuration={150}>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size={expanded ? "default" : "icon"}
+              className={cn(
+                "w-full rounded-xl text-muted-foreground hover:text-foreground",
+                expanded ? "justify-start gap-2" : "justify-center",
+              )}
+              onClick={toggle}
+              aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"}
+            >
+              {expanded ? (
+                <>
+                  <PanelLeftClose className="size-4" />
+                  <span className="text-sm">Collapse</span>
+                </>
+              ) : (
+                <PanelLeftOpen className="size-4" />
+              )}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="right">
+            {expanded ? "Collapse sidebar" : "Expand sidebar"}
+          </TooltipContent>
+        </Tooltip>
+      </div>
     </aside>
   );
 }

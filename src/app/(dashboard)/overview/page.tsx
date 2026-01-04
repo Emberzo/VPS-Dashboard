@@ -3,11 +3,10 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  LineChart,
-  Line,
-  ResponsiveContainer,
+  Area,
+  AreaChart,
+  CartesianGrid,
   XAxis,
-  YAxis,
   Tooltip as ChartTooltip,
 } from "recharts";
 
@@ -16,11 +15,21 @@ import { httpGetJson } from "@/lib/http";
 import { formatBytes, formatPct, formatUptime } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { ChartContainer, ChartTooltipContent } from "@/components/ui/chart";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function OverviewPage() {
   const [series, setSeries] = React.useState<
     Array<{ t: string; cpu: number; mem: number; disk: number }>
   >([]);
+
+  const [range, setRange] = React.useState<"7d" | "30d" | "90d">("7d");
 
   const metricsQ = useQuery({
     queryKey: ["host-metrics"],
@@ -109,56 +118,86 @@ export default function OverviewPage() {
 
       <div className="grid gap-4 xl:grid-cols-3">
         <Card className="xl:col-span-2 bg-card/40 ring-1 ring-border/40">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Host health trend</CardTitle>
+          <CardHeader className="flex flex-row items-start justify-between gap-4 pb-2">
+            <div className="space-y-1">
+              <CardTitle className="text-sm">Host health</CardTitle>
+              <div className="text-xs text-muted-foreground">
+                CPU + Memory trends (live)
+              </div>
+            </div>
+            <Select
+              value={range}
+              onValueChange={(v) => setRange(v as "7d" | "30d" | "90d")}
+            >
+              <SelectTrigger className="h-9 w-[160px] rounded-2xl bg-card/30 ring-1 ring-border/40">
+                <SelectValue placeholder="Range" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="7d">Last 7 days</SelectItem>
+                <SelectItem value="30d">Last 30 days</SelectItem>
+                <SelectItem value="90d">Last 3 months</SelectItem>
+              </SelectContent>
+            </Select>
           </CardHeader>
-          <CardContent className="h-[320px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={series}>
+          <CardContent className="h-[360px]">
+            <ChartContainer
+              className="h-full"
+              config={{
+                // NOTE: shadcn theme variables are OKLCH colors already (e.g. `oklch(...)`),
+                // so we must NOT wrap them in `hsl(var(...))` or they become invalid/invisible.
+                cpu: { label: "CPU", color: "var(--chart-4)" },
+                mem: { label: "Memory", color: "var(--chart-1)" },
+              }}
+            >
+              <AreaChart data={series} margin={{ left: 0, right: 0, top: 6, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="fillCpu" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="var(--color-cpu)" stopOpacity={0.6} />
+                    <stop offset="95%" stopColor="var(--color-cpu)" stopOpacity={0.04} />
+                  </linearGradient>
+                  <linearGradient id="fillMem" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="var(--color-mem)" stopOpacity={0.45} />
+                    <stop offset="95%" stopColor="var(--color-mem)" stopOpacity={0.03} />
+                  </linearGradient>
+                </defs>
+
+                <CartesianGrid vertical={false} />
                 <XAxis
                   dataKey="t"
-                  tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
                   tickLine={false}
                   axisLine={false}
-                />
-                <YAxis
-                  domain={[0, 100]}
-                  tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-                  tickLine={false}
-                  axisLine={false}
-                  width={36}
+                  tickMargin={10}
+                  minTickGap={28}
+                  tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
                 />
                 <ChartTooltip
-                  contentStyle={{
-                    background: "hsl(var(--popover) / 0.9)",
-                    border: "1px solid hsl(var(--border) / 0.6)",
-                    borderRadius: 12,
-                  }}
-                  labelStyle={{ color: "hsl(var(--foreground))" }}
+                  cursor={{ stroke: "var(--border)", strokeOpacity: 0.6 }}
+                  content={({ label, payload }) => (
+                    <ChartTooltipContent label={label} payload={payload} />
+                  )}
                 />
-                <Line
+                <Area
                   type="monotone"
                   dataKey="cpu"
-                  stroke="hsl(var(--chart-4))"
+                  name="CPU"
+                  stroke="var(--color-cpu)"
+                  fill="url(#fillCpu)"
                   strokeWidth={2}
                   dot={false}
+                  activeDot={{ r: 4 }}
                 />
-                <Line
+                <Area
                   type="monotone"
                   dataKey="mem"
-                  stroke="hsl(var(--chart-1))"
+                  name="Memory"
+                  stroke="var(--color-mem)"
+                  fill="url(#fillMem)"
                   strokeWidth={2}
                   dot={false}
+                  activeDot={{ r: 4 }}
                 />
-                <Line
-                  type="monotone"
-                  dataKey="disk"
-                  stroke="hsl(var(--chart-2))"
-                  strokeWidth={2}
-                  dot={false}
-                />
-              </LineChart>
-            </ResponsiveContainer>
+              </AreaChart>
+            </ChartContainer>
           </CardContent>
         </Card>
 
@@ -173,6 +212,11 @@ export default function OverviewPage() {
             {metricsQ.isError ? (
               <div className="text-destructive">
                 Metrics error: {(metricsQ.error as Error).message}
+              </div>
+            ) : null}
+            {range ? (
+              <div className="text-xs text-muted-foreground">
+                Range selector is UI-only for now (live data stream).
               </div>
             ) : null}
           </CardContent>
