@@ -201,7 +201,13 @@ export default function OverviewPage() {
                   fill="url(#fillCpu)"
                   strokeWidth={2}
                   dot={false}
-                  activeDot={{ r: 4 }}
+                  isAnimationActive={false}
+                  activeDot={{
+                    r: 5,
+                    fill: "hsl(var(--background))",
+                    stroke: "var(--color-cpu)",
+                    strokeWidth: 2,
+                  }}
                 />
                 <Area
                   type="monotone"
@@ -211,7 +217,13 @@ export default function OverviewPage() {
                   fill="url(#fillMem)"
                   strokeWidth={2}
                   dot={false}
-                  activeDot={{ r: 4 }}
+                  isAnimationActive={false}
+                  activeDot={{
+                    r: 5,
+                    fill: "hsl(var(--background))",
+                    stroke: "var(--color-mem)",
+                    strokeWidth: 2,
+                  }}
                 />
               </AreaChart>
             </ChartContainer>
