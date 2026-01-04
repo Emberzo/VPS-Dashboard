@@ -30,7 +30,8 @@ export async function POST() {
 
   try {
     await withTimeout(
-      execFileAsync("sudo", ["-n", "systemctl", "restart", unit]),
+      // Use --no-block so the command can return before this service gets restarted.
+      execFileAsync("sudo", ["-n", "systemctl", "restart", "--no-block", unit]),
       8000,
     );
     return NextResponse.json({ ok: true });

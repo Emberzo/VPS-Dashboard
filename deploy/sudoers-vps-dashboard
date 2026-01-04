@@ -13,7 +13,8 @@ Cmnd_Alias VPSDASH_SYSTEMD = \
   /usr/bin/systemctl stop discord-bot.service, \
   /usr/bin/systemctl restart discord-bot.service, \
   /usr/bin/systemctl status discord-bot.service, \
-  /usr/bin/systemctl restart vps-dashboard.service
+  /usr/bin/systemctl restart vps-dashboard.service, \
+  /usr/bin/systemctl restart --no-block vps-dashboard.service
 
 VPSDASH ALL=(root) NOPASSWD: VPSDASH_SYSTEMD
 
