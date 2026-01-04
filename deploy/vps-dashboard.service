@@ -18,7 +18,8 @@ NoNewPrivileges=false
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/opt/vps-dashboard
+# Allow sudo to write its timestamp dir under /run/sudo.
+ReadWritePaths=/opt/vps-dashboard /run/sudo
 
 [Install]
 WantedBy=multi-user.target
